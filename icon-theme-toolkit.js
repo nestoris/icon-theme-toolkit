@@ -931,8 +931,11 @@ class MainWindow {
                 }
             };
 
+            let commonRootIter = treeStore.append(null);
+            treeStore.set(commonRootIter, [0, 1], ["All", true]);
+
             for (let r of roots) {
-                let iter = treeStore.append(null);
+                let iter = treeStore.append(commonRootIter);
                 treeStore.set(iter, [0, 1], [r, true]);
                 let childNames = getUniqueChildNames(r);
                 for (let childName of childNames) {
@@ -1187,7 +1190,7 @@ class MainWindow {
                     renderMatrix([]);
                     return;
                 }
-                let activeNames = Array.from(getDescendants(treeStore, iter));
+                let activeNames = Array.from(getDescendants(treeStore, iter)).filter(n => n !== "All");
                 renderMatrix(activeNames);
             });
 
@@ -1502,7 +1505,7 @@ class MainWindow {
         }
     }
 
-    showAddSymlinkDialog(targetName) {
+    showAddSymlinkDialog(targetName, callback = null) {
         let dialog = new Gtk.Dialog({ title: "Add name-symlink", transient_for: this.window, modal: true, default_width: 850, default_height: 500 });
         let btnCancel = dialog.add_button("Cancel", Gtk.ResponseType.CANCEL);
         btnCancel.set_image(Gtk.Image.new_from_icon_name("process-stop-symbolic", Gtk.IconSize.BUTTON));
@@ -2639,19 +2642,23 @@ class MainWindow {
 
         let visualBottom = new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 5 });
         
-        this.visualScaleChk = new Gtk.CheckButton({ active: true });
+        this.visualScaleChk = new Gtk.CheckButton({ active: this.settings.useVisualScale });
         this.visualScaleChk.set_tooltip_text("Scale previews (if disabled, icons are displayed at their actual size)");
         this.visualScaleChk.connect('toggled', () => {
             this.visualSizeCombo.set_sensitive(this.visualScaleChk.get_active());
+            this.settings.useVisualScale = this.visualScaleChk.get_active();
+            this.settings.save();
             this.updateVisualPixbufs();
         });
+
         visualBottom.pack_start(this.visualScaleChk, false, false, 0);
 
         visualBottom.pack_start(new Gtk.Label({ label: "Preview size:" }), false, false, 0);
         
         this.visualSizeCombo = Gtk.ComboBoxText.new_with_entry();
         this.visualSizeCombo.get_child().set_width_chars(5);
-        
+        this.visualSizeCombo.set_sensitive(this.settings.useVisualScale);
+
         this.visualSizeCombo.get_child().connect('changed', () => {
             if (this.isUpdatingVisual) return;
             let size = parseInt(this.visualSizeCombo.get_child().get_text());
@@ -2833,12 +2840,6 @@ class MainWindow {
         // --- ВЕРХНЯЯ ЧАСТЬ: Files выбранного значка ---
         let rightTopBox = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 5, margin: 4 });
         rightTopBox.pack_start(new Gtk.Label({ label: "<b>Files of selected name</b>", use_markup: true, halign: Gtk.Align.START }), false, false, 0);
-
-        this.toolsRightFilesStore = new Gtk.ListStore();
-        this.toolsRightFilesStore.set_column_types([
-            GdkPixbuf.Pixbuf, GObject.TYPE_STRING, GObject.TYPE_STRING, GObject.TYPE_INT, GObject.TYPE_STRING, GObject.TYPE_STRING
-        ]);
-        // 0-Preview, 1-Directory, 2-Context, 3-Size, 4-Type, 5-Target
 
         this.toolsRightFilesStore = new Gtk.ListStore();
         this.toolsRightFilesStore.set_column_types([

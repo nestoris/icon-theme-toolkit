@@ -29,6 +29,7 @@ var Settings = class Settings {
         };
         this.visualBgColor = '#FFFFFF';
         this.useVisualBg = false;
+        this.useVisualScale = true;
         this.mainThemePath = ''; // Path к index.theme главной темы
 
         this.load();
@@ -55,6 +56,7 @@ var Settings = class Settings {
             try { this.visualPreviewSize = kf.get_integer('ui', 'visual_preview_size'); } catch (e) {}
             try { this.visualBgColor = kf.get_string('visual', 'bg_color') || '#FFFFFF'; } catch (e) {}
             try { this.useVisualBg = kf.get_boolean('visual', 'use_bg'); } catch (e) {}
+            try { this.useVisualScale = kf.get_boolean('visual', 'use_scale'); } catch (e) {}
 
             try { this.mainThemePath = kf.get_string('main', 'theme_path') || ''; } catch (e) {}
 
@@ -99,6 +101,7 @@ var Settings = class Settings {
         kf.set_string('main', 'theme_path', this.mainThemePath || '');
         kf.set_string('visual', 'bg_color', this.visualBgColor);
         kf.set_boolean('visual', 'use_bg', this.useVisualBg);
+        kf.set_boolean('visual', 'use_scale', this.useVisualScale);
 
         try { kf.save_to_file(this.path); } catch (e) { print("Settings save error: " + e.message); }
     }
